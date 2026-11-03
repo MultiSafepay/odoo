@@ -25,6 +25,12 @@
         "web.assets_backend": [
             "pos_multisafepay_cloud/static/src/backend/**/*",
         ],
+        "web.assets_unit_tests_setup": [
+            ("remove", "pos_multisafepay_cloud/static/src/backend/**/*"),
+        ],
+        "web.assets_unit_tests": [
+            "pos_multisafepay_cloud/static/tests/**/*",
+        ],
     },
     "installable": True,
 }

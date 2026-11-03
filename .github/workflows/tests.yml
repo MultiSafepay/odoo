@@ -1,0 +1,54 @@
+name: Odoo Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  ODOO_VERSION: "20.0"
+  MODULES: "payment_multisafepay_official,payment_multisafepay_enhanced,pos_multisafepay_cloud"
+  TEST_TAGS: "/payment_multisafepay_official,/payment_multisafepay_enhanced,/pos_multisafepay_cloud,/web:WebSuite.test_unit_desktop[@pos_multisafepay_cloud]"
+
+jobs:
+  odoo-tests:
+    name: Unit & Frontend Tests
+    runs-on: ubuntu-22.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: odoo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Odoo Tests
+        run: |
+          docker run --rm --user root --network host \
+            -v "${{ github.workspace }}":/mnt/extra-addons:ro \
+            odoo:${{ env.ODOO_VERSION }} \
+            sh -ec "
+              curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/chrome.deb
+              apt-get update && apt-get install -y --no-install-recommends /tmp/chrome.deb && rm -f /tmp/chrome.deb
+              pip install --no-cache-dir --break-system-packages packaging websocket-client -r /mnt/extra-addons/requirements.txt
+              runuser -u odoo -- odoo -d odoo \
+                --db_host=localhost \
+                --db_user=odoo \
+                --db_password=odoo \
+                -i web,${{ env.MODULES }} \
+                --test-enable \
+                --test-tags '${{ env.TEST_TAGS }}' \
+                --stop-after-init \
+                --log-level=test
+            "

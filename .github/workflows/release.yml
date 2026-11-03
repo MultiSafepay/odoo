@@ -1,42 +1,36 @@
+name: Release
+
 on:
   push:
     tags:
-      - '*'
-name: Upload Release Asset
+      - "*"
+
+permissions:
+  contents: write
 
 jobs:
-  build:
-    name: Upload Release Asset
+  release:
+    name: Build & Publish Release
     runs-on: ubuntu-latest
     steps:
-      - name: Get the version
-        id: get_version
-        run: echo "VERSION=${GITHUB_REF/refs\/tags\//}" >> $GITHUB_ENV
-
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: Build project
-        run: ./release.sh ${{ env.VERSION }}
+      - name: Get tag version
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
 
-      - name: Create Release
-        id: create_release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build release zip
+        run: |
+          chmod +x ./release.sh
+          ./release.sh ${{ env.VERSION }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.VERSION }}
-          release_name: ${{ env.VERSION }}
+          name: Release ${{ env.VERSION }}
           draft: true
           prerelease: false
-
-      - name: Upload Release Asset
-        id: upload-release-asset
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./.dist/multisafepay_${{ env.VERSION }}.zip
-          asset_name: multisafepay_${{ env.VERSION }}.zip
-          asset_content_type: application/zip
+          files: .dist/multisafepay_${{ env.VERSION }}.zip
+          generate_release_notes: true

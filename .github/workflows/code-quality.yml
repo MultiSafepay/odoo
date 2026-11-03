@@ -1,0 +1,53 @@
+name: Code Quality
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint-and-format:
+    name: Linters & Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Ruff (Linter)
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "check --no-fix"
+
+      - name: Run Ruff (Format Check)
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "format --check"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Prettier & XML Plugin
+        run: npm install --no-save prettier@3.3.3 @prettier/plugin-xml@3.4.1
+
+      - name: Run Prettier Check
+        run: npx prettier --check "payment_*/**/*.{xml,js,json}" "pos_*/**/*.{xml,js,json}"
+
+      - name: Validate XML Syntax
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET, glob; [ET.parse(f) for f in glob.glob('**/*.xml', recursive=True) if 'node_modules' not in f]"
+
+      - name: Validate YAML Syntax
+        run: |
+          pip install --no-cache-dir pyyaml
+          python3 -c "from pathlib import Path; import yaml; files = [p for p in Path('.').rglob('*') if p.suffix in ('.yml', '.yaml') and not {'node_modules', '.git'} & set(p.parts)]; assert files; [yaml.safe_load(p.read_text(encoding='utf-8')) for p in files]"
+
+      - name: Run OCA Odoo Module Checks
+        run: |
+          pip install --no-cache-dir oca-odoo-pre-commit-hooks==0.2.27
+          oca-checks-odoo-module payment_* pos_*
+
+      - name: Validate Release Package
+        run: ./release.sh ci-check && rm -rf .dist
+
+
