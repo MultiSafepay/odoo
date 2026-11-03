@@ -184,6 +184,13 @@ class MultiSafepayController(http.Controller):
             )
         )
 
+        if not payment_transaction:
+            _logger.warning(
+                "MultiSafepay: No transaction found for return transactionid %s",
+                transactionid,
+            )
+            return request.redirect("/payment/status")
+
         if (
             payment_transaction.payment_method_code.removeprefix(PAYMENT_METHOD_PREFIX)
             in PAYMENT_METHOD_PENDING
@@ -241,6 +248,13 @@ class MultiSafepayController(http.Controller):
                 limit=1,
             )
         )
+
+        if not payment_transaction:
+            _logger.warning(
+                "MultiSafepay: No transaction found for cancel transactionid %s",
+                transactionid,
+            )
+            return request.redirect("/payment/status")
 
         notification_data = {
             "status": "cancelled",
