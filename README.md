@@ -6,6 +6,14 @@
 
 [![Odoo Version](https://img.shields.io/badge/Odoo-20.0-purple?style=for-the-badge)](https://www.odoo.com/)
 
+## Supported Versions
+
+| Odoo Version | Branch | Status | Latest Download |
+| :--- | :--- | :--- | :--- |
+| **20.0 (LTS)** | [`20.0`](https://github.com/MultiSafepay/odoo/tree/20.0) | Active (Current) | [v20.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/20.0.3.0.0) |
+| **19.0** | [`19.0`](https://github.com/MultiSafepay/odoo/tree/19.0) | Supported | [v19.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/19.0.3.0.0) |
+| **18.0** | [`18.0`](https://github.com/MultiSafepay/odoo/tree/18.0) | Supported | [v18.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/18.0.3.0.0) |
+
 ## About MultiSafepay
 
 MultiSafepay is a Dutch payment services provider, which takes care of contracts, processing transactions, and collecting payment for a range of local and international payment methods. Start selling online today and manage all your transactions in one place!
@@ -31,6 +39,7 @@ This repository ships the following Odoo addons:
 
 - `payment_multisafepay_official`: core MultiSafepay payment provider integration.
 - `payment_multisafepay_enhanced`: optional enhanced business logic on top of the core addon.
+- `pos_multisafepay_cloud`: MultiSafepay Cloud POS terminal integration for Odoo Point of Sale.
 
 ## Installation
 
@@ -51,6 +60,8 @@ This method applies to administrators with direct access to the Odoo server. In 
    cp -r /path/to/payment_multisafepay_official .
    # Optional (adds extra business logic/features)
    cp -r /path/to/payment_multisafepay_enhanced .
+   # Optional (Cloud POS terminal integration for Point of Sale)
+   cp -r /path/to/pos_multisafepay_cloud .
    ```
 3. Restart your Odoo server:
     * Docker: `docker-compose restart odoo`
