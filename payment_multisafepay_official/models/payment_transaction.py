@@ -288,10 +288,10 @@ class PaymentTransaction(models.Model):
             # Use Decimal for precise monetary calculations to avoid floating-point errors
             refunded_decimal = Decimal(str(order_data.amount_refunded))
             divisor_decimal = Decimal(str(currency_divisor))
-            refunded_amount = float(refunded_decimal / divisor_decimal)
-            remaining_amount = original_amount - refunded_amount
+            refunded_amount = refunded_decimal / divisor_decimal
+            remaining_amount = Decimal(str(original_amount)) - refunded_amount
 
-        if remaining_amount and amount_to_refund > remaining_amount:
+        if remaining_amount and Decimal(str(amount_to_refund)) > remaining_amount:
             _logger.error(
                 "Refund amount %s exceeds remaining amount %s for order %s",
                 amount_to_refund,
