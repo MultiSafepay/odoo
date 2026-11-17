@@ -9,7 +9,7 @@ from decimal import Decimal
 from multisafepay.sdk import Sdk
 from multisafepay.transport import RequestsTransport
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 from .. import const
 from ..utils import (
@@ -54,6 +54,11 @@ class PaymentProvider(models.Model):
         string="BNPL Support",
         help="Activate this option to show the cart items on the MultiSafepay payment page, which is required to support BNPL. Note: If disabled, the payment methods that require a shopping cart and are commonly known as BNPL won't work: Riverty - Afterpay, in3, Klarna and Billink.",
         default=False,
+    )
+
+    multisafepay_tax_rounding_method = fields.Char(
+        compute="_compute_multisafepay_tax_rounding_method",
+        readonly=True,
     )
 
     # ===================================
@@ -109,6 +114,14 @@ class PaymentProvider(models.Model):
     # ===================================
     # COMPUTE METHODS (ODOO)
     # ===================================
+
+    @api.depends("company_id")
+    def _compute_multisafepay_tax_rounding_method(self):
+        """Expose the provider company's tax rounding method when `account` is installed."""
+        for provider in self:
+            provider.multisafepay_tax_rounding_method = getattr(
+                provider.company_id, "tax_calculation_rounding_method", False
+            )
 
     def _compute_feature_support_fields(self):
         """Override to define MultiSafepay-specific feature support.

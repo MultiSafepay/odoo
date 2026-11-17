@@ -7,8 +7,11 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from lxml import etree
+
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase
+from odoo.tools.safe_eval import safe_eval
 
 
 class TestPaymentTransaction(TransactionCase):
@@ -56,6 +59,49 @@ class TestPaymentTransaction(TransactionCase):
         self.assertIsInstance(reference, str)
         self.assertTrue(reference)
         self.assertNotIn(" ", reference)
+
+    def test_provider_tax_rounding_follows_company(self):
+        """Use the provider company's current rounding method when `account` is installed."""
+        if "tax_calculation_rounding_method" not in self.provider.company_id._fields:
+            self.assertFalse(self.provider.multisafepay_tax_rounding_method)
+            return
+        for rounding_method in ("round_globally", "round_per_line"):
+            with self.subTest(rounding_method=rounding_method):
+                self.provider.company_id.tax_calculation_rounding_method = (
+                    rounding_method
+                )
+                self.provider.invalidate_recordset(["multisafepay_tax_rounding_method"])
+                self.assertEqual(
+                    self.provider.multisafepay_tax_rounding_method, rounding_method
+                )
+
+    def test_provider_global_rounding_warning(self):
+        """Warn only when global rounding is combined with BNPL support."""
+        view = self.provider.get_view(
+            view_id=self.env.ref("payment.payment_provider_form").id,
+            view_type="form",
+        )
+        architecture = etree.fromstring(view["arch"])
+        warnings = architecture.xpath(
+            "//div[@name='multisafepay_global_rounding_warning']"
+        )
+        self.assertEqual(len(warnings), 1)
+        self.assertEqual(warnings[0].get("role"), "alert")
+        self.assertIn("Disable BNPL Support", " ".join(warnings[0].itertext()))
+        for rounding_method, active, visible in (
+            ("round_globally", True, True),
+            ("round_globally", False, False),
+            ("round_per_line", True, False),
+            ("round_per_line", False, False),
+        ):
+            with self.subTest(rounding_method=rounding_method, bnpl=active):
+                values = {
+                    "multisafepay_tax_rounding_method": rounding_method,
+                    "multisafepay_active_shopping_cart": active,
+                }
+                self.assertEqual(
+                    not safe_eval(warnings[0].get("invisible"), values), visible
+                )
 
     def test_partial_refund_exact_remainder_decimal_precision(self):
         """Allow refunding the exact 14.99 EUR remainder after a 5.00 EUR partial refund."""

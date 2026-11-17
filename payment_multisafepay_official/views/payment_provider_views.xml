@@ -52,6 +52,24 @@
                         name="multisafepay_validate_shopping_cart"
                         invisible="not multisafepay_active_shopping_cart"
                     />
+                    <field name="multisafepay_tax_rounding_method" invisible="1" />
+                    <div
+                        name="multisafepay_global_rounding_warning"
+                        class="alert alert-warning"
+                        role="alert"
+                        colspan="2"
+                        invisible="not multisafepay_active_shopping_cart or multisafepay_tax_rounding_method != 'round_globally'"
+                    >
+                        <!-- migracion_18_19: Odoo 19+ relabeled 'round_globally' from 'Round Globally' to 'Round per Tax' in UI -->
+                        <!-- <strong>Global tax rounding is not supported.</strong> -->
+                        <strong>Round per Tax rounding is not supported.</strong>
+                        <p class="mb-0">
+                            MultiSafepay's BNPL / Shopping Cart only supports rounding
+                            taxes per line. Disable BNPL Support or change the company's
+                            Tax Calculation Rounding Method to Round per Line to avoid
+                            payment amount and reconciliation differences.
+                        </p>
+                    </div>
                     <div
                         class="alert alert-warning"
                         role="alert"
