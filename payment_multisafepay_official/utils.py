@@ -4,7 +4,7 @@
 # See the DISCLAIMER.md file for disclaimer details
 
 import logging
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 
 import requests
@@ -51,6 +51,15 @@ def _get_requests_session():
     return session
 
 
+def parse_decimal(value, default=Decimal("0")):
+    """Parse an amount safely into a finite Decimal, returning default for invalid input."""
+    try:
+        parsed = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return default
+    return parsed if parsed.is_finite() else default
+
+
 def get_currency_precision_digits(currency):
     """Return decimal precision for currency from Odoo configuration."""
     if not currency:
@@ -69,13 +78,24 @@ def get_currency_precision_digits(currency):
 def money_to_minor_units(money, currency):
     """Convert an amount in currency units to gateway units (integer)."""
     decimal_places = get_currency_precision_digits(currency)
-    rounded_amount = currency.round(money or 0)
-    amount_decimal = Decimal(str(rounded_amount))
-    return int(amount_decimal.scaleb(decimal_places))
+    amount_decimal = parse_decimal(money)
+    rounded_amount = parse_decimal(currency.round(float(amount_decimal)))
+    return int(rounded_amount.scaleb(decimal_places))
 
 
 def minor_units_to_money(minor_units, currency):
     """Convert an amount in gateway units (integer) to currency units."""
     decimal_places = get_currency_precision_digits(currency)
     amount_decimal = Decimal(str(minor_units or 0)).scaleb(-decimal_places)
-    return currency.round(float(amount_decimal))
+    return float(amount_decimal)
+
+
+def get_refund_amount_minor(amount, currency):
+    """Validate and convert a signed refund amount into positive integer minor units."""
+    refund_amount = parse_decimal(amount, default=None)
+    if refund_amount is None:
+        raise ValueError("The refund amount must be a valid finite number.")
+    refund_minor = money_to_minor_units(refund_amount.copy_abs(), currency)
+    if refund_minor <= 0:
+        raise ValueError("The refund amount must be greater than zero.")
+    return refund_minor

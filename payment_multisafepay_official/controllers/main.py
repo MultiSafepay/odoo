@@ -11,7 +11,7 @@ Handles redirect flow for MultiSafepay payments
 import copy
 import json
 import logging
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import cast
 from urllib.parse import quote_plus
 
@@ -44,7 +44,7 @@ from odoo.exceptions import UserError, ValidationError
 from odoo.http import request
 
 from ..const import PAYMENT_METHOD_PENDING, PAYMENT_METHOD_PREFIX
-from ..utils import money_to_minor_units
+from ..utils import money_to_minor_units, parse_decimal
 
 _logger = logging.getLogger(__name__)
 
@@ -738,10 +738,9 @@ class MultiSafepayController(http.Controller):
         except TypeError:
             taxes = [taxes]
 
-        try:
-            price_subtotal = Decimal(str(getattr(line, "price_subtotal", 0) or 0))
-            price_total = Decimal(str(getattr(line, "price_total", 0) or 0))
-        except (InvalidOperation, TypeError, ValueError):
+        price_subtotal = parse_decimal(getattr(line, "price_subtotal", 0), default=None)
+        price_total = parse_decimal(getattr(line, "price_total", 0), default=None)
+        if price_subtotal is None or price_total is None:
             price_subtotal = Decimal("0")
             price_total = Decimal("0")
 
@@ -758,11 +757,8 @@ class MultiSafepayController(http.Controller):
         # order/invoice lines always have price_subtotal. Retained for edge cases.
         tax_rate = Decimal("0")
         for tax in taxes:
-            try:
-                if getattr(tax, "amount_type", "percent") == "percent":
-                    tax_rate += Decimal(str(tax.amount or 0))
-            except (InvalidOperation, TypeError, ValueError):
-                continue
+            if getattr(tax, "amount_type", "percent") == "percent":
+                tax_rate += parse_decimal(getattr(tax, "amount", 0))
         return _format_rate(tax_rate)
 
     def _get_partners_from_transaction(self, payment_transaction):

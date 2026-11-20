@@ -16,6 +16,7 @@ from ..utils import (
     _get_default_payment_method_image,
     _get_image_binary,
     _get_requests_session,
+    parse_decimal,
 )
 
 _logger = logging.getLogger(__name__)
@@ -463,11 +464,21 @@ class PaymentProvider(models.Model):
                 # Optional values from API (update if present)
                 if gateway.allowed_amount:
                     if gateway.allowed_amount.min:
-                        min_decimal = Decimal(str(gateway.allowed_amount.min))
-                        api_vals["minimum_amount"] = float(min_decimal / Decimal("100"))
+                        min_decimal = parse_decimal(
+                            gateway.allowed_amount.min, default=None
+                        )
+                        if min_decimal is not None and min_decimal >= 0:
+                            api_vals["minimum_amount"] = float(
+                                min_decimal / Decimal("100")
+                            )
                     if gateway.allowed_amount.max:
-                        max_decimal = Decimal(str(gateway.allowed_amount.max))
-                        api_vals["maximum_amount"] = float(max_decimal / Decimal("100"))
+                        max_decimal = parse_decimal(
+                            gateway.allowed_amount.max, default=None
+                        )
+                        if max_decimal is not None and max_decimal >= 0:
+                            api_vals["maximum_amount"] = float(
+                                max_decimal / Decimal("100")
+                            )
 
                 if country_ids:
                     api_vals["supported_country_ids"] = [(6, 0, country_ids)]

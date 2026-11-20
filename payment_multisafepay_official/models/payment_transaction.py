@@ -20,7 +20,12 @@ from odoo.exceptions import LockError, UserError
 from odoo.tools import float_compare
 
 from .. import const
-from ..utils import minor_units_to_money
+from ..utils import (
+    get_currency_precision_digits,
+    get_refund_amount_minor,
+    minor_units_to_money,
+    parse_decimal,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -258,7 +263,7 @@ class PaymentTransaction(models.Model):
             )
 
         original_amount = abs(original_tx.amount)
-        decimal_places = self.currency_id.decimal_places or 2
+        decimal_places = get_currency_precision_digits(self.currency_id)
         currency_divisor = 10**decimal_places
 
         # Check order status
@@ -279,19 +284,36 @@ class PaymentTransaction(models.Model):
                 )
             )
 
-        remaining_amount = 0
+        refunded_amount = Decimal("0")
+        remaining_amount = parse_decimal(self.currency_id.round(original_amount))
         if hasattr(order_data, "amount_refunded") and order_data.amount_refunded:
             _logger.warning(
                 "Order %s has already been partially refunded", original_reference
             )
 
             # Use Decimal for precise monetary calculations to avoid floating-point errors
-            refunded_decimal = Decimal(str(order_data.amount_refunded))
+            refunded_decimal = parse_decimal(order_data.amount_refunded, default=None)
+            if (
+                refunded_decimal is None
+                or not refunded_decimal.is_finite()
+                or refunded_decimal < 0
+            ):
+                raise UserError(
+                    _("Invalid refunded amount received from MultiSafepay.")
+                )
             divisor_decimal = Decimal(str(currency_divisor))
             refunded_amount = refunded_decimal / divisor_decimal
-            remaining_amount = Decimal(str(original_amount)) - refunded_amount
+            remaining_amount -= refunded_amount
 
-        if remaining_amount and Decimal(str(amount_to_refund)) > remaining_amount:
+        try:
+            amount_in_cents = get_refund_amount_minor(
+                amount_to_refund, self.currency_id
+            )
+        except ValueError as exc:
+            raise UserError(str(exc)) from exc
+        amount_to_refund = minor_units_to_money(amount_in_cents, self.currency_id)
+
+        if Decimal(amount_in_cents) > remaining_amount.scaleb(decimal_places):
             _logger.error(
                 "Refund amount %s exceeds remaining amount %s for order %s",
                 amount_to_refund,
@@ -314,11 +336,6 @@ class PaymentTransaction(models.Model):
             )
 
         try:
-            # Use Decimal for precise monetary calculations to avoid floating-point errors
-            amount_decimal = Decimal(str(abs(amount_to_refund)))
-            divisor_decimal = Decimal(str(currency_divisor))
-            amount_in_cents = int(amount_decimal * divisor_decimal)
-
             refund_response = None
             is_bnpl = (
                 original_tx.payment_method_code.removeprefix(
