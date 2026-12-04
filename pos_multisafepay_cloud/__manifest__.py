@@ -11,7 +11,7 @@
         "point_of_sale",
         "payment_multisafepay_official",
     ],
-    "external_dependencies": {"python": ["multisafepay==3.1.0", "requests"]},
+    "external_dependencies": {"python": ["multisafepay==3.1.1", "requests"]},
     "data": [
         # migracion_19_20: ir.model.access was replaced by ir.access in Odoo 20; the CSV
         # is named ir.access.csv and uses the operation/domain columns.
