@@ -9,6 +9,24 @@ with [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [20.0.3.1.0] - 2026-12-04
+
+### Added
+- ODOO-359: Warn in provider settings when BNPL Support is enabled with global tax rounding
+- ODOO-351: Document POS Cloud in README and add version compatibility matrix
+
+### Changed
+- ODOO-366: Upgrade MultiSafepay Python SDK dependency to 3.1.1 for Python 3.14+ support
+- ODOO-361: Centralize shared monetary parsing and minor-unit refund helpers in payment_multisafepay_official
+- ODOO-345: Decouple and modularize GitHub Actions CI/CD workflows
+
+### Removed
+- ODOO-353: Remove client-side Apple Pay visibility checks and form lock
+
+### Fixed
+- ODOO-358: Fix Decimal precision when validating remaining partial refund balance
+- ODOO-347: Prevent HTTP 500 when transaction not found in return and cancel controllers
+
 ## [20.0.3.0.0] - 2026-10-21
 
 ### Added

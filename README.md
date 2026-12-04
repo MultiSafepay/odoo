@@ -10,7 +10,7 @@
 
 | Odoo Version | Branch | Status | Latest Download |
 | :--- | :--- | :--- | :--- |
-| **20.0 (LTS)** | [`20.0`](https://github.com/MultiSafepay/odoo/tree/20.0) | Active (Current) | [v20.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/20.0.3.0.0) |
+| **20.0 (LTS)** | [`20.0`](https://github.com/MultiSafepay/odoo/tree/20.0) | Active (Current) | [v20.0.3.1.0](https://github.com/MultiSafepay/odoo/releases/tag/20.0.3.1.0) |
 | **19.0** | [`19.0`](https://github.com/MultiSafepay/odoo/tree/19.0) | Supported | [v19.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/19.0.3.0.0) |
 | **18.0** | [`18.0`](https://github.com/MultiSafepay/odoo/tree/18.0) | Supported | [v18.0.3.0.0](https://github.com/MultiSafepay/odoo/releases/tag/18.0.3.0.0) |
 
